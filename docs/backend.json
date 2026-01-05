@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "Item": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Item",
+      "type": "object",
+      "description": "Represents an item in the inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the item."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the item."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the item."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Current quantity of the item in stock."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the item (e.g., electronics, clothing)."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Stock Keeping Unit; a unique identifier for the product used for inventory management."
+        },
+        "reorderPoint": {
+          "type": "number",
+          "description": "The minimum quantity of an item before it needs to be reordered."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "quantity"
+      ]
+    },
+    "Anomaly": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Anomaly",
+      "type": "object",
+      "description": "Represents an anomaly detected in the inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the anomaly."
+        },
+        "itemId": {
+          "type": "string",
+          "description": "Reference to Item. (Relationship: Item 1:N Anomaly)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of when the anomaly was detected.",
+          "format": "date-time"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the anomaly."
+        },
+        "severity": {
+          "type": "string",
+          "description": "Severity level of the anomaly (e.g., low, medium, high)."
+        }
+      },
+      "required": [
+        "id",
+        "itemId",
+        "timestamp",
+        "description",
+        "severity"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/items/{itemId}",
+        "definition": {
+          "entityName": "Item",
+          "schema": {
+            "$ref": "#/backend/entities/Item"
+          },
+          "description": "Stores inventory items.",
+          "params": [
+            {
+              "name": "itemId",
+              "description": "Unique identifier for the item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/items/{itemId}/anomalies/{anomalyId}",
+        "definition": {
+          "entityName": "Anomaly",
+          "schema": {
+            "$ref": "#/backend/entities/Anomaly"
+          },
+          "description": "Stores anomalies related to specific items.",
+          "params": [
+            {
+              "name": "itemId",
+              "description": "Unique identifier for the parent item."
+            },
+            {
+              "name": "anomalyId",
+              "description": "Unique identifier for the anomaly."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to efficiently manage inventory items and detect anomalies. It leverages structural segregation to separate items and their associated anomalies into distinct subcollections, which simplifies security rules and improves query performance. The structure is designed to be easily scalable. Because the app only uses password and anonymous auth, all security is based on the auth.uid. The data does not contain user specific data."
+  }
+}

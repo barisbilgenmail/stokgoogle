@@ -1,0 +1,103 @@
+/**
+ * This ruleset provides security for an inventory management application.
+ *
+ * Core Philosophy:
+ * The security model is based on user authentication. Any signed-in user, whether
+ * through a password or anonymous account, is granted read access to all inventory
+ * data. However, write permissions are heavily restricted as a security precaution.
+ * Due to the current data schema lacking an explicit ownership field (e.g., 'creatorId'),
+ * this ruleset allows authenticated users to create new data but strictly prohibits
+ * them from modifying or deleting any existing data to prevent unauthorized changes.
+ *
+ * Data Structure:
+ * The database is organized around a top-level 'items' collection. Each document in
+ * this collection represents an inventory item. Nested within each item document is an
+ * 'anomalies' subcollection, which stores any detected issues related to that specific item.
+ * - /items/{itemId}
+ * - /items/{itemId}/anomalies/{anomalyId}
+ *
+ * Key Security Decisions:
+ * - Authenticated Reads: All signed-in users can read all items and their associated anomalies.
+ * - Create-Only for Writes: To prevent users from overwriting each other's data in the
+ *   absence of an ownership model, updates and deletes are globally disabled. Authenticated
+ *   users are only permitted to create new items and anomalies.
+ * - Relational Integrity: When an anomaly is created, the rules enforce that its internal
+ *   'itemId' field correctly matches the parent item document it is being nested under.
+ *
+ * Denormalization for Authorization:
+ * This ruleset is currently limited because the 'Item' and 'Anomaly' data models
+ * do not contain a denormalized 'ownerId' or 'creatorId' field. Adding such a
+ * field is critical for enabling more granular write controls (e.g., allowing
+ * a user to update or delete only the items they created). The current rules
+ * default to a safer, more restrictive "create-only" posture until the schema is updated.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description
+     *   Rules for the 'items' collection. Allows any authenticated user to read
+     *   and create items, but prevents updates and deletes because the schema
+     *   lacks an ownership field to verify who is allowed to modify the document.
+     * @path
+     *   /items/{itemId}
+     * @allow
+     *   An authenticated user reads an item: (get) /items/item_123
+     *   An authenticated user creates a new item: (create) /items/item_456
+     * @deny
+     *   An authenticated user attempts to update an item: (update) /items/item_123
+     *   An anonymous user tries to read items: (list) /items
+     * @principle
+     *   Enforces a "create-only" policy for authenticated users as a secure
+     *   default when document ownership cannot be determined.
+     */
+    match /items/{itemId} {
+      allow get, list: if isSignedIn();
+      
+      // CRITICAL: Cannot implement owner-only writes. The 'Item' entity is missing an 'ownerId' or 'creatorId' field.
+      // Writes are restricted to 'create' for any signed-in user. Updates and deletes are disabled
+      // to prevent one user from overwriting or deleting another user's data.
+      allow create: if isSignedIn();
+      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    }
+
+    /**
+     * @description
+     *   Rules for the 'anomalies' subcollection. Follows the same security model
+     *   as its parent 'items' collection. Authenticated users can read and create
+     *   anomalies. On creation, it validates that the anomaly's 'itemId' field
+     *   matches its parent item in the path.
+     * @path
+     *   /items/{itemId}/anomalies/{anomalyId}
+     * @allow
+     *   An authenticated user creates an anomaly with a matching itemId:
+     *   (create) /items/item_123/anomalies/anomaly_abc with data { itemId: "item_123", ... }
+     * @deny
+     *   An authenticated user creates an anomaly with a mismatched itemId:
+     *   (create) /items/item_123/anomalies/anomaly_abc with data { itemId: "item_999", ... }
+     * @principle
+     *   Validates relational integrity on create by ensuring the document's
+     *   foreign key ('itemId') matches the document path.
+     */
+    match /items/{itemId}/anomalies/{anomalyId} {
+      allow get, list: if isSignedIn();
+      
+      allow create: if isSignedIn() && request.resource.data.itemId == itemId;
+      
+      // CRITICAL: Update and delete are disabled as ownership cannot be verified.
+      allow update: if false; // TODO: Add owner validation and enforce immutability of itemId.
+      allow delete: if false; // TODO: Add owner validation.
+    }
+  }
+}
