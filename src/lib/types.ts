@@ -11,3 +11,6 @@ export type Anomaly = {
   explanation: string;
   severity: "low" | "medium" | "high";
 };
+
+// This type will be used for creating new items, where the id is not yet known.
+export type NewInventoryItem = Omit<InventoryItem, 'id' | 'lastUpdated'>;

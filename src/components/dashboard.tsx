@@ -8,43 +8,50 @@ import { AnomalyDialog } from '@/components/anomaly-dialog';
 import { Header } from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Plus, AlertTriangle } from 'lucide-react';
+import { Search, Plus, AlertTriangle, Loader2 } from 'lucide-react';
 import { checkInventoryAnomalies } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-interface DashboardProps {
-  initialItems: InventoryItem[];
-}
-
-export default function Dashboard({ initialItems }: DashboardProps) {
-  const [items, setItems] = useState<InventoryItem[]>(initialItems);
+export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddItemDialogOpen, setAddItemDialogOpen] = useState(false);
   const [isAnomalyDialogOpen, setAnomalyDialogOpen] = useState(false);
   const [anomalies, setAnomalies] = useState<Anomaly[]>([]);
   const [isChecking, startChecking] = useTransition();
   const { toast } = useToast();
+  
+  const firestore = useFirestore();
+
+  const itemsCollectionQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'items') : null),
+    [firestore]
+  );
+  
+  const { data: items, isLoading: areItemsLoading } = useCollection<InventoryItem>(itemsCollectionQuery);
 
   const handleAddItem = (newItem: Omit<InventoryItem, 'id' | 'lastUpdated'>) => {
-    const item: InventoryItem = {
+    if (!firestore) return;
+    const item = {
       ...newItem,
-      id: `item-${Date.now()}`,
       lastUpdated: new Date().toISOString(),
     };
-    setItems(prevItems => [item, ...prevItems]);
+    addDocumentNonBlocking(collection(firestore, 'items'), item);
   };
 
   const handleUpdateQuantity = (itemId: string, newQuantity: number) => {
-    setItems(prevItems =>
-      prevItems.map(item =>
-        item.id === itemId
-          ? { ...item, quantity: newQuantity, lastUpdated: new Date().toISOString() }
-          : item
-      )
-    );
+    if (!firestore) return;
+    const itemRef = doc(firestore, 'items', itemId);
+    updateDocumentNonBlocking(itemRef, { 
+      quantity: newQuantity, 
+      lastUpdated: new Date().toISOString() 
+    });
   };
 
   const handleCheckAnomalies = () => {
+    if (!items) return;
     setAnomalyDialogOpen(true);
     startChecking(async () => {
       const result = await checkInventoryAnomalies(items);
@@ -63,10 +70,11 @@ export default function Dashboard({ initialItems }: DashboardProps) {
   };
 
   const filteredItems = useMemo(() => {
-    if (!searchTerm) return items;
-    return items.filter(item =>
+    const allItems = items || [];
+    if (!searchTerm) return allItems;
+    return allItems.filter(item =>
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase())
+      (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   }, [items, searchTerm]);
 
@@ -86,7 +94,7 @@ export default function Dashboard({ initialItems }: DashboardProps) {
               />
             </div>
             <div className="flex gap-2 sm:ml-auto w-full sm:w-auto">
-              <Button onClick={handleCheckAnomalies} variant="outline" disabled={isChecking} className="flex-1 sm:flex-none">
+              <Button onClick={handleCheckAnomalies} variant="outline" disabled={isChecking || !items} className="flex-1 sm:flex-none">
                 <AlertTriangle className="mr-2 h-4 w-4" />
                 {isChecking ? 'Checking...' : 'Check Anomalies'}
               </Button>
@@ -96,7 +104,13 @@ export default function Dashboard({ initialItems }: DashboardProps) {
               </Button>
             </div>
           </div>
-          <InventoryTable items={filteredItems} onUpdateQuantity={handleUpdateQuantity} />
+          {areItemsLoading ? (
+            <div className="flex justify-center items-center h-64">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            </div>
+          ) : (
+            <InventoryTable items={filteredItems} onUpdateQuantity={handleUpdateQuantity} />
+          )}
         </div>
       </main>
 
