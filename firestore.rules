@@ -21,8 +21,6 @@
  * - Create-Only for Writes: To prevent users from overwriting each other's data in the
  *   absence of an ownership model, updates and deletes are globally disabled. Authenticated
  *   users are only permitted to create new items and anomalies.
- * - Relational Integrity: When an anomaly is created, the rules enforce that its internal
- *   'itemId' field correctly matches the parent item document it is being nested under.
  *
  * Denormalization for Authorization:
  * This ruleset is currently limited because the 'Item' and 'Anomaly' data models
@@ -68,7 +66,7 @@ service cloud.firestore {
       // Writes are restricted to 'create' for any signed-in user. Updates and deletes are disabled
       // to prevent one user from overwriting or deleting another user's data.
       allow create: if isSignedIn();
-      allow update: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow update: if isSignedIn(); // TODO: Add owner validation once the schema is updated with an ownership field.
       allow delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
 
