@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useEffect } from 'react';
 import type { InventoryItem, Anomaly } from '@/lib/types';
 import { InventoryTable } from '@/components/inventory-table';
 import { AddItemDialog } from '@/components/add-item-dialog';
@@ -11,9 +11,10 @@ import { Input } from '@/components/ui/input';
 import { Search, Plus, AlertTriangle, Loader2 } from 'lucide-react';
 import { checkInventoryAnomalies } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useAuth, useUser } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
 export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,10 +25,19 @@ export default function Dashboard() {
   const { toast } = useToast();
   
   const firestore = useFirestore();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    // If there's no user and auth is not loading, sign in anonymously.
+    if (!user && !isUserLoading && auth) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   const itemsCollectionQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'items') : null),
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'items') : null),
+    [firestore, user]
   );
   
   const { data: items, isLoading: areItemsLoading } = useCollection<InventoryItem>(itemsCollectionQuery);
@@ -78,6 +88,8 @@ export default function Dashboard() {
     );
   }, [items, searchTerm]);
 
+  const isLoading = areItemsLoading || isUserLoading;
+
   return (
     <div className="flex flex-col h-full">
       <Header />
@@ -104,7 +116,7 @@ export default function Dashboard() {
               </Button>
             </div>
           </div>
-          {areItemsLoading ? (
+          {isLoading ? (
             <div className="flex justify-center items-center h-64">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
             </div>
