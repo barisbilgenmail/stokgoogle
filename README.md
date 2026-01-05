@@ -1,55 +1,55 @@
 # Firebase Studio
 
-This is a NextJS starter in Firebase Studio.
+Bu, Firebase Studio'da oluşturulmuş bir NextJS başlangıç projesidir.
 
-To get started, take a look at src/app/page.tsx.
+Başlamak için `src/app/page.tsx` dosyasına göz atabilirsiniz.
 
-## How to download this project to your local machine
+## Bu projeyi yerel bilgisayarınıza nasıl indirirsiniz?
 
-To get this project running on your local computer, you'll need to use Git and a service like GitHub.
+Bu projeyi yerel bilgisayarınızda çalıştırmak için Git ve GitHub gibi bir servisi kullanmanız gerekecektir.
 
-### Step 1: Create a new repository on GitHub
+### Adım 1: GitHub'da yeni bir repository oluşturun
 
-1.  Go to [GitHub](https://github.com) and create a new, empty repository. **Do not** initialize it with a README or any other files.
-2.  Copy the repository URL (it will look something like `https://github.com/your-username/your-repository-name.git`).
+1.  [GitHub](https://github.com) adresine gidin ve yeni, boş bir repository (kod deposu) oluşturun. Repository'yi bir README veya başka bir dosya ile **başlatmayın**.
+2.  Repository URL'sini kopyalayın (şuna benzer bir şey olacaktır: `https://github.com/kullanici-adiniz/repository-adiniz.git`).
 
-### Step 2: Push your code from Firebase Studio to GitHub
+### Adım 2: Kodunuzu Firebase Studio'dan GitHub'a gönderin (Push)
 
-Open the terminal in Firebase Studio and run the following commands one by one. Replace `<YOUR_REPOSITORY_URL>` with the URL you copied from GitHub.
+Firebase Studio'daki terminali açın ve aşağıdaki komutları sırayla çalıştırın. `<SİZİN_REPOSITORY_URL'NİZ>` kısmını GitHub'dan kopyaladığınız URL ile değiştirin.
 
 ```bash
-# Initialize a new Git repository
+# Yeni bir Git repository'si başlat
 git init -b main
 
-# Add all your files to be tracked by Git
+# Tüm dosyalarınızı Git takibine ekleyin
 git add .
 
-# Create your first commit
-git commit -m "Initial commit from Firebase Studio"
+# İlk commit'inizi oluşturun
+git commit -m "Firebase Studio'dan ilk commit"
 
-# Add your GitHub repository as the remote origin
-git remote add origin <YOUR_REPOSITORY_URL>
+# GitHub repository'nizi remote origin olarak ekleyin
+git remote add origin <SİZİN_REPOSITORY_URL'NİZ>
 
-# Push your code to GitHub
+# Kodunuzu GitHub'a gönderin
 git push -u origin main
 ```
 
-### Step 3: Clone the project to your local computer
+### Adım 3: Projeyi yerel bilgisayarınıza klonlayın (Clone)
 
-Now, open a terminal on your own computer and run the following command. This will download the project into a new folder.
+Şimdi, kendi bilgisayarınızda bir terminal açın ve aşağıdaki komutu çalıştırın. Bu, projeyi yeni bir klasöre indirecektir.
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone <SİZİN_REPOSITORY_URL'NİZ>
 ```
 
-### Step 4: Install dependencies and run the project
+### Adım 4: Bağımlılıkları kurun ve projeyi çalıştırın
 
-Navigate into your new project folder and install the necessary packages.
+Yeni proje klasörünüze gidin ve gerekli paketleri kurun.
 
 ```bash
-cd <your-repository-name>
+cd <repository-adiniz>
 npm install
 npm run dev
 ```
 
-That's it! The application should now be running on your local machine.
+İşte bu kadar! Uygulama artık yerel makinenizde çalışıyor olmalı.
